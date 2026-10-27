@@ -1,0 +1,55 @@
+name: carvaluate
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: carvaluate
+      POSTGRES_PASSWORD: carvaluate
+      POSTGRES_DB: carvaluate
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U carvaluate"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: dev
+    command: uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      SECRET_KEY: local-dev-secret-change-me
+      DATABASE_URL: postgresql+psycopg://carvaluate:carvaluate@db:5432/carvaluate
+      CORS_ORIGINS: http://localhost:5173
+      ML_MODEL_PATH: /app/ml/models/latest.joblib
+      ENV: local
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app/backend
+      - ./ml:/app/ml
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    environment:
+      VITE_API_URL: http://localhost:8000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - node_modules:/app/node_modules
+
+volumes:
+  pgdata:
+  node_modules:

@@ -1,0 +1,106 @@
+# CarValuate
+
+ML-powered used-car price valuation platform. FastAPI + XGBoost backend, React + Vite + Tailwind frontend, deployed to Vercel (frontend) and any container host (backend).
+
+## Quickstart (no Docker)
+
+Prerequisites: [uv](https://docs.astral.sh/uv/) (manages Python 3.11 automatically), Node 20+.
+
+```bash
+make install                 # backend (uv) + frontend (npm)
+cp backend/.env.example backend/.env   # then edit values
+make ml-train                # train model -> ml/models/latest.joblib
+make seed                    # optional: demo user + sample quotes
+make dev                     # backend :8000 + frontend :5173
+```
+
+Demo credentials after seeding: `demo@carvaluate.io` / `DemoPass123!`
+
+## Quickstart (Docker)
+
+```bash
+docker compose up --build
+```
+
+Starts Postgres (5432), backend (8000, hot reload), frontend (5173).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Client
+        SPA["React SPA<br/>(Vercel)"]
+    end
+    subgraph Backend["FastAPI container (GHCR image)"]
+        API["/api/v1<br/>auth + valuations"]
+        ENGINE["Valuation engine<br/>(XGBoost pipeline)"]
+    end
+    DB[("PostgreSQL<br/>(Neon/Supabase)")]
+
+    SPA -- "HTTPS /api/v1" --> API
+    API --> DB
+    API -- "loads at startup" --> ENGINE
+    TRAIN["ml/train.py<br/>(CI quality gate)"] -- "latest.joblib" --> ENGINE
+```
+
+- `backend/` — FastAPI app: auth (JWT, rotating refresh), valuation API, quote history, health/readiness, structured logging.
+- `ml/` — dataset, training pipeline (`train.py`), contract tests, model artifacts (transformers live in `backend/app/ml_transformers.py` so served artifacts unpickle cleanly).
+- `frontend/` — React 18+ + Vite + Tailwind SPA: valuation flow, results, dashboard, auth.
+- `.github/workflows/` — `ci.yml` (PR gates), `deploy.yml` (image publish, DB migration, Vercel deploy).
+
+## Contributing
+
+1. Branch from `main`; keep changes scoped.
+2. `make check` must pass locally (same gates as CI): ruff, mypy, pytest (coverage >= 80%), eslint, tsc, vitest, builds, ML contract tests.
+3. Retrain the model with `make ml-train` if you touch `ml/` or `backend/app/ml_transformers.py`; the quality gate (R2 >= 0.80, MAPE <= 12%) runs in CI.
+4. Migrations must be additive; include a downgrade path.
+
+## API reference
+
+Interactive docs are served by the backend at `/docs` (Swagger UI) and `/redoc`; the raw spec is at `/openapi.json`.
+
+## Environment variables
+
+| Variable | Where | Description |
+|---|---|---|
+| `SECRET_KEY` | backend | JWT signing key (required; fail-fast if missing) |
+| `DATABASE_URL` | backend | Postgres DSN (required in prod; defaults to local SQLite for tests/dev) |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | backend | default 15 |
+| `REFRESH_TOKEN_EXPIRE_DAYS` | backend | default 7 |
+| `CORS_ORIGINS` | backend | comma-separated allowlist |
+| `ML_MODEL_PATH` | backend | default `ml/models/latest.joblib` |
+| `ENV` | backend | `local` \| `staging` \| `production` |
+| `VITE_API_URL` | frontend | Backend base URL, e.g. `https://api.carvaluate.io` |
+
+See `backend/.env.example` and `frontend/.env.example`.
+
+## Testing & quality gates
+
+```bash
+make check   # ruff, mypy, pytest (cov >= 80%), eslint, tsc, vitest, builds
+```
+
+## Deployment
+
+- **Frontend → Vercel**: import repo, root dir `frontend/`, env `VITE_API_URL`. `vercel.json` handles SPA rewrites. `deploy.yml` automates production deploys via `VERCEL_TOKEN`.
+- **Backend → container host** (Render/Railway/Fly/any): image built by CI and pushed to GHCR (`ghcr.io/<owner>/carvaluate-backend`). Run `alembic upgrade head` before rollout (`deploy.yml` runs it via `PROD_DATABASE_URL` when the secret is set).
+- **Database**: managed Postgres (Neon/Supabase) via `DATABASE_URL`.
+- **CORS**: set `CORS_ORIGINS` on the backend to your Vercel domain(s), e.g. `https://carvaluate.vercel.app,https://your-custom-domain.com`.
+
+### CI/CD
+
+- PRs: lint, typecheck, tests (backend coverage gate, frontend, ML smoke train) — `.github/workflows/ci.yml`.
+- main: build+push backend image, migrate DB, deploy frontend via `VERCEL_TOKEN` — `.github/workflows/deploy.yml`.
+
+### Rollback runbook
+
+1. **Backend**: redeploy previous image tag from GHCR (`docker run ghcr.io/<owner>/carvaluate-backend:<previous_sha>`); health check `GET /health`.
+2. **Frontend**: `vercel rollback <deployment-url>` or promote previous deployment in the Vercel dashboard.
+3. **Database**: migrations are additive; if a rollback is unavoidable, use the documented `alembic downgrade` path in the revision file. Never run destructive downgrades without a backup.
+
+## ML model
+
+- Dataset: synthetic-but-realistic used-car listings (see `ml/data/README.md` for provenance).
+- Model: XGBoost inside a scikit-learn `Pipeline` (identical preprocessing at train & inference), quantile q10/q90 models for the confidence band, permutation importance for attributions.
+- Quality gate: training fails if holdout R² < 0.80 or MAPE > 12%.
+- Retrain: `make ml-train` (metrics land in `ml/metrics.json`, artifact in `ml/models/`).

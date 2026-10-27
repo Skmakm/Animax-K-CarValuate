@@ -1,0 +1,51 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+        exclude: \.env
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+      - id: check-added-large-files
+      - id: check-merge-conflict
+
+  - repo: local
+    hooks:
+      - id: backend-ruff
+        name: backend ruff
+        entry: uv run --directory backend ruff check --fix .
+        language: system
+        pass_filenames: false
+        types: [python]
+        files: ^backend/
+
+      - id: backend-ruff-format
+        name: backend ruff format
+        entry: uv run --directory backend ruff format .
+        language: system
+        pass_filenames: false
+        types: [python]
+        files: ^backend/
+
+      - id: backend-mypy
+        name: backend mypy
+        entry: uv run --directory backend mypy app
+        language: system
+        pass_filenames: false
+        types: [python]
+        files: ^backend/
+
+      - id: frontend-eslint
+        name: frontend eslint
+        entry: npm --prefix frontend run lint
+        language: system
+        pass_filenames: false
+        files: ^frontend/
+
+      - id: frontend-prettier
+        name: frontend prettier
+        entry: npm --prefix frontend run format
+        language: system
+        pass_filenames: false
+        files: ^frontend/
