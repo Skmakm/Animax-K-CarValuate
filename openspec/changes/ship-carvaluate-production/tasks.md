@@ -17,10 +17,10 @@
 
 ## 3. Phase 2 — Deploy pipeline (deploy.yml)
 
-- [ ] 3.1 In `.github/workflows/deploy.yml` `backend-image` job: train the model (same `uv run --project ../backend python train.py` entrypoint, quality-gated) and place `ml/models/latest.joblib` in the build context before `docker/build-push-action`
-- [ ] 3.2 Make `backend-image` depend on the `migrate` job (`needs: migrate`) so `alembic upgrade head` completes before the new image is pushed
-- [ ] 3.3 Add a post-deploy smoke job: `GET $DEPLOY_API_URL/api/v1/ready` = 200 plus one valuation call; skip explicitly when `DEPLOY_API_URL` is unset (mirror `HAS_DB` gating)
-- [ ] 3.4 Document the new deploy behavior and required secrets (`DEPLOY_API_URL` alongside `VERCEL_TOKEN`, `PROD_DATABASE_URL`) in `README.md` environment/deployment sections
+- [x] 3.1 In `.github/workflows/deploy.yml` `backend-image` job: train the model (same `uv run --project ../backend python train.py` entrypoint, quality-gated) and place `ml/models/latest.joblib` in the build context before `docker/build-push-action`
+- [x] 3.2 Make `backend-image` depend on the `migrate` job (`needs: migrate`) so `alembic upgrade head` completes before the new image is pushed
+- [x] 3.3 Add a post-deploy smoke job: `GET $DEPLOY_API_URL/api/v1/ready` = 200 plus one valuation call; skip explicitly when `DEPLOY_API_URL` is unset (mirror `HAS_DB` gating)
+- [x] 3.4 Document the new deploy behavior and required secrets (`DEPLOY_API_URL` alongside `VERCEL_TOKEN`, `PROD_DATABASE_URL`) in `README.md` environment/deployment sections
 
 ## 4. Phase 2 — Production provisioning & first deploy
 

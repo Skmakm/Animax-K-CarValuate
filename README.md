@@ -83,14 +83,22 @@ make check   # ruff, mypy, pytest (cov >= 80%), eslint, tsc, vitest, builds
 ## Deployment
 
 - **Frontend → Vercel**: import repo, root dir `frontend/`, env `VITE_API_URL`. `vercel.json` handles SPA rewrites. `deploy.yml` automates production deploys via `VERCEL_TOKEN`.
-- **Backend → container host** (Render/Railway/Fly/any): image built by CI and pushed to GHCR (`ghcr.io/<owner>/carvaluate-backend`). Run `alembic upgrade head` before rollout (`deploy.yml` runs it via `PROD_DATABASE_URL` when the secret is set).
+- **Backend → container host** (Render/Railway/Fly/any): image built by CI and pushed to GHCR (`ghcr.io/<owner>/carvaluate-backend`). The deploy workflow retrains the model (same quality gate as CI) into the build context, so every pushed image ships with the model artifact and reports `model: ok` on `/ready`. Migrations run via `alembic upgrade head` **before** the image push when `PROD_DATABASE_URL` is set (skipped cleanly otherwise).
 - **Database**: managed Postgres (Neon/Supabase) via `DATABASE_URL`.
 - **CORS**: set `CORS_ORIGINS` on the backend to your Vercel domain(s), e.g. `https://carvaluate.vercel.app,https://your-custom-domain.com`.
 
 ### CI/CD
 
-- PRs: lint, typecheck, tests (backend coverage gate, frontend, ML smoke train) — `.github/workflows/ci.yml`.
-- main: build+push backend image, migrate DB, deploy frontend via `VERCEL_TOKEN` — `.github/workflows/deploy.yml`.
+- PRs: lint, typecheck, tests (backend coverage gate, frontend, ML smoke train) — `.github/workflows/ci.yml`. The trained artifact is passed to the backend (pytest) and docker jobs; the docker job gates on `/api/v1/ready` plus an authenticated valuation, so a model-less image fails CI.
+- main: migrate DB (when `PROD_DATABASE_URL` is set) → build+push model-carrying backend image → deploy frontend via `VERCEL_TOKEN` → post-deploy smoke (`/ready` + one valuation) when `DEPLOY_API_URL` is set — `.github/workflows/deploy.yml`.
+
+**Deploy secrets** (repo → Settings → Secrets → Actions):
+
+| Secret | Required | Purpose |
+|---|---|---|
+| `VERCEL_TOKEN` | for frontend deploys | Vercel CLI auth (`vercel pull/build/deploy`) |
+| `PROD_DATABASE_URL` | for migrations | Target DB for `alembic upgrade head`; migrate job skips cleanly when unset |
+| `DEPLOY_API_URL` | for deploy smoke | Public backend URL for the post-deploy readiness + valuation check; smoke skips cleanly when unset |
 
 ### Rollback runbook
 
