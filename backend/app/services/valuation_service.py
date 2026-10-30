@@ -8,10 +8,20 @@ import numpy as np
 import pandas as pd
 
 from app.core.errors import AppError
+from app.core.logging import get_logger
 from app.schemas.valuation import Attribution, CarInput, ValuationResult
 from app.services.model_runtime import get_artifact
 
 ATTRIBUTION_TOP_K = 5
+
+logger = get_logger(__name__)
+
+
+class PredictionIntegrityError(AppError):
+    """A model output was non-finite; surfaced as a problem-details 500."""
+
+    status_code = 500
+    title = "Prediction Error"
 
 
 def predict_batch(cars: list[CarInput]) -> list[ValuationResult]:
@@ -29,6 +39,10 @@ def predict_batch(cars: list[CarInput]) -> list[ValuationResult]:
     point = np.maximum(point, 0.0)
     low = np.maximum(low, 0.0)
     high = np.maximum(high, point)
+
+    if not (np.isfinite(point).all() and np.isfinite(low).all() and np.isfinite(high).all()):
+        logger.error("non_finite_prediction", batch_size=len(cars))
+        raise PredictionIntegrityError("Valuation produced an invalid result.")
 
     version = str(artifact["metadata"].get("version", "unknown"))
     results: list[ValuationResult] = []

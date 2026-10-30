@@ -154,3 +154,43 @@ class TestDeterminism:
         metrics_first = train.evaluate(first["pipeline"], first["X_test"], first["y_test"])
         metrics_second = train.evaluate(second["pipeline"], second["X_test"], second["y_test"])
         assert metrics_first == metrics_second
+
+
+class TestReferenceSampleHygiene:
+    """The exported attribution background must come from the training split only."""
+
+    def _trained_and_exported(self, tmp_path):
+        df = train.load_and_validate(train.DEFAULT_DATA_PATH)
+        subset = df.sample(n=SMOKE_ROWS, random_state=SMOKE_SAMPLE_SEED)
+        trained = train.train_models(subset, seed=SMOKE_TRAIN_SEED)
+        metrics = train.evaluate(trained["pipeline"], trained["X_test"], trained["y_test"])
+        output_dir = tmp_path / "hygiene"
+        output_dir.mkdir()
+        train.export_artifact(
+            trained,
+            metrics,
+            seed=SMOKE_TRAIN_SEED,
+            artifact_path=output_dir / "latest.joblib",
+            metrics_path=output_dir / "metrics.json",
+            metadata_path=output_dir / "metadata.json",
+        )
+        artifact = joblib.load(output_dir / "latest.joblib")
+        return trained, artifact
+
+    def test_reference_sample_rows_are_training_rows_only(self, tmp_path) -> None:
+        trained, artifact = self._trained_and_exported(tmp_path)
+        columns = artifact["feature_columns"]
+        train_rows = {tuple(row[col] for col in columns) for row in trained["X_train"].to_dict("records")}
+        test_rows = {tuple(row[col] for col in columns) for row in trained["X_test"].to_dict("records")}
+        reference_rows = {
+            tuple(row[col] for col in columns) for row in artifact["reference_sample"]
+        }
+        assert reference_rows, "reference_sample must not be empty"
+        assert reference_rows <= train_rows
+        assert reference_rows.isdisjoint(test_rows)
+
+    def test_reference_sample_size_capped(self, tmp_path) -> None:
+        trained, artifact = self._trained_and_exported(tmp_path)
+        assert len(artifact["reference_sample"]) == min(
+            train.REFERENCE_SAMPLE_SIZE, len(trained["X_train"])
+        )

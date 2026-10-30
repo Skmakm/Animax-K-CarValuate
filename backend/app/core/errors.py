@@ -86,7 +86,7 @@ def register_error_handlers(app: FastAPI) -> None:
             for err in exc.errors()
         ]
         return problem(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
             "Validation error",
             "One or more fields failed validation.",
             errors=errors,
@@ -98,7 +98,7 @@ def register_error_handlers(app: FastAPI) -> None:
             status.HTTP_401_UNAUTHORIZED: "Unauthorized",
             status.HTTP_404_NOT_FOUND: "Not Found",
             status.HTTP_405_METHOD_NOT_ALLOWED: "Method Not Allowed",
-            status.HTTP_413_REQUEST_ENTITY_TOO_LARGE: "Payload Too Large",
+            status.HTTP_413_CONTENT_TOO_LARGE: "Payload Too Large",
         }
         title = titles.get(exc.status_code, "HTTP error")
         headers = dict(exc.headers) if exc.headers else None

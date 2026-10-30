@@ -108,7 +108,7 @@ make check   # ruff, mypy, pytest (cov >= 80%), eslint, tsc, vitest, builds
 
 ## ML model
 
-- Dataset: synthetic-but-realistic used-car listings (see `ml/data/README.md` for provenance).
+- Dataset: synthetic-but-realistic used-car listings (see `ml/data/README.md` for provenance; verified metrics, reproduction steps, and limitations in `ml/README.md`).
 - Model: XGBoost inside a scikit-learn `Pipeline` (identical preprocessing at train & inference), quantile q10/q90 models for the confidence band, permutation importance for attributions.
 - Quality gate: training fails if holdout R² < 0.80 or MAPE > 12%.
 - Retrain: `make ml-train` (metrics land in `ml/metrics.json`, artifact in `ml/models/`).

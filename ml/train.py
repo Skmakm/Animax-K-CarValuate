@@ -159,6 +159,7 @@ def train_models(
         "pipeline_q90": Pipeline(
             [("regressor", QuantileBoundRegressor(pipeline, pipeline_q90_raw, bound="upper"))]
         ),
+        "X_train": X_train,
         "X_test": X_test,
         "y_test": y_test,
         "df_full": df,
@@ -201,8 +202,10 @@ def export_artifact(
         "pipeline_q90": trained["pipeline_q90"],
         "feature_columns": list(MODEL_INPUT_FEATURES),
         "metadata": metadata,
-        "reference_sample": trained["df_full"]
-        .sample(n=min(REFERENCE_SAMPLE_SIZE, len(trained["df_full"])), random_state=seed)[
+        # Drawn from the TRAINING split only: no holdout rows may influence
+        # anything exported with the artifact (attribution background).
+        "reference_sample": trained["X_train"]
+        .sample(n=min(REFERENCE_SAMPLE_SIZE, len(trained["X_train"])), random_state=seed)[
             list(MODEL_INPUT_FEATURES)
         ]
         .to_dict("records"),
