@@ -105,6 +105,20 @@ def rotate_refresh_token(
     return user, access, plaintext, expires_in
 
 
+def revoke_all_for_user(db: Session, user_id: int) -> int:
+    """Revoke every active refresh token the user owns; return the count."""
+    rows = db.scalars(
+        select(RefreshToken).where(
+            RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None)
+        )
+    ).all()
+    now = datetime.now(UTC)
+    for row in rows:
+        row.revoked_at = now
+    db.commit()
+    return len(rows)
+
+
 def _revoke_family(db: Session, family_id: str) -> None:
     rows = db.scalars(
         select(RefreshToken).where(

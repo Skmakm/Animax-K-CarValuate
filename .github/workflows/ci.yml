@@ -72,7 +72,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          # jsdom 30 (test env) requires Node ^22.22.2 || ^24.15.0 || >=26
+          node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
@@ -105,7 +106,7 @@ jobs:
         run: uv sync --dev
         working-directory: backend
       - name: Contract tests
-        run: uv run --project ../backend -m pytest test_ml.py test_artifact_contract.py -v
+        run: uv run --project ../backend -m pytest test_ml.py test_artifact_contract.py test_benchmark_real.py -v
       - name: Full training with quality gate
         run: uv run --project ../backend python train.py
       - name: Upload trained model artifact
@@ -159,6 +160,13 @@ jobs:
             docker logs ci-backend
             exit 1
           fi
+
+          # Fresh SQLite file: create the schema the same way production does
+          docker exec ci-backend alembic upgrade head \
+            || { echo "migrations failed"; docker logs ci-backend; exit 1; }
+
+          # Dump container logs if any request below fails
+          trap 'if [ $? -ne 0 ]; then echo "--- container logs ---"; docker logs ci-backend; fi' EXIT
 
           # End-to-end valuation: register throwaway user, value a car, expect a numeric price
           curl -fsS -X POST http://127.0.0.1:8000/api/v1/auth/register \

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_request_settings
 from app.core.config import Settings
-from app.core.rate_limit import limiter
+from app.core.rate_limit import auth_limit, limiter, refresh_limit
 from app.db.models import User
 from app.db.session import get_db
 from app.schemas.auth import LoginIn, RefreshIn, RegisterIn, TokenPair, UserPublic
@@ -22,7 +22,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
     status_code=status.HTTP_201_CREATED,
     summary="Register a new account",
 )
-@limiter.limit("10/minute")
+@limiter.limit(auth_limit)
 def register(
     payload: RegisterIn,
     request: Request,
@@ -35,7 +35,7 @@ def register(
 
 
 @router.post("/login", response_model=TokenPair, summary="Log in")
-@limiter.limit("10/minute")
+@limiter.limit(auth_limit)
 def login(
     payload: LoginIn,
     request: Request,
@@ -50,7 +50,7 @@ def login(
 
 
 @router.post("/refresh", response_model=TokenPair, summary="Refresh tokens")
-@limiter.limit("30/minute")
+@limiter.limit(refresh_limit)
 def refresh(
     payload: RefreshIn,
     request: Request,
@@ -63,6 +63,18 @@ def refresh(
         db, payload.refresh_token, settings
     )
     return TokenPair(access_token=access, refresh_token=new_refresh, expires_in=expires_in)
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, summary="Log out")
+@limiter.limit(auth_limit)
+def logout(
+    request: Request,
+    response: Response,
+    current: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """Revoke every active refresh token for the authenticated user."""
+    auth_service.revoke_all_for_user(db, current.id)
 
 
 @router.get("/me", response_model=UserPublic, summary="Current user")

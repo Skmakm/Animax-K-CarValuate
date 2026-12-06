@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, get_request_settings
 from app.core.config import Settings
 from app.core.errors import NotFoundError
-from app.core.rate_limit import limiter
+from app.core.rate_limit import batch_valuation_limit, limiter, valuation_limit
 from app.db.models import User
 from app.db.session import get_db
 from app.schemas.quote import QuoteOut, QuotePage
@@ -43,7 +43,7 @@ def _optional_user(
 
 
 @router.post("", response_model=ValuationResponse, summary="Value a single car")
-@limiter.limit("30/minute")
+@limiter.limit(valuation_limit)
 def value_car(
     payload: SaveValuationRequest,
     request: Request,
@@ -69,7 +69,7 @@ def value_car(
     status_code=status.HTTP_200_OK,
     summary="Value a batch of cars (max 50)",
 )
-@limiter.limit("10/minute")
+@limiter.limit(batch_valuation_limit)
 def value_cars(
     payload: BatchValuationRequest,
     request: Request,

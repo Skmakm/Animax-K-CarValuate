@@ -4,7 +4,7 @@ ML-powered used-car price valuation platform. FastAPI + XGBoost backend, React +
 
 ## Quickstart (no Docker)
 
-Prerequisites: [uv](https://docs.astral.sh/uv/) (manages Python 3.11 automatically), Node 20+.
+Prerequisites: [uv](https://docs.astral.sh/uv/) (manages Python 3.12 automatically — the version CI and the Docker image use), Node 24+ (the test environment's jsdom requires `^22.22.2 || ^24.15.0 || >=26`).
 
 ```bash
 make install                 # backend (uv) + frontend (npm)
@@ -47,6 +47,7 @@ flowchart LR
 - `ml/` — dataset, training pipeline (`train.py`), contract tests, model artifacts (transformers live in `backend/app/ml_transformers.py` so served artifacts unpickle cleanly).
 - `frontend/` — React 18+ + Vite + Tailwind SPA: valuation flow, results, dashboard, auth.
 - `.github/workflows/` — `ci.yml` (PR gates), `deploy.yml` (image publish, DB migration, Vercel deploy).
+- `legacy/` — the original Streamlit prototype, kept for reference only; unmaintained and not built by CI (see `legacy/README.md`).
 
 ## Contributing
 
@@ -70,6 +71,8 @@ Interactive docs are served by the backend at `/docs` (Swagger UI) and `/redoc`;
 | `CORS_ORIGINS` | backend | comma-separated allowlist |
 | `ML_MODEL_PATH` | backend | default `ml/models/latest.joblib` |
 | `ENV` | backend | `local` \| `staging` \| `production` |
+| `VALUATION_RATE_LIMIT` / `AUTH_RATE_LIMIT` | backend | Rate limits per client address (default `30/minute`, `10/minute`) |
+| `TRUSTED_PROXY_HOSTS` | backend | Comma-separated proxy addresses/CIDRs whose `X-Forwarded-For` is trusted; empty ignores the header |
 | `VITE_API_URL` | frontend | Backend base URL, e.g. `https://api.carvaluate.io` |
 
 See `backend/.env.example` and `frontend/.env.example`.
@@ -86,6 +89,16 @@ make check   # ruff, mypy, pytest (cov >= 80%), eslint, tsc, vitest, builds
 - **Backend → container host** (Render/Railway/Fly/any): image built by CI and pushed to GHCR (`ghcr.io/<owner>/carvaluate-backend`). The deploy workflow retrains the model (same quality gate as CI) into the build context, so every pushed image ships with the model artifact and reports `model: ok` on `/ready`. Migrations run via `alembic upgrade head` **before** the image push when `PROD_DATABASE_URL` is set (skipped cleanly otherwise).
 - **Database**: managed Postgres (Neon/Supabase) via `DATABASE_URL`.
 - **CORS**: set `CORS_ORIGINS` on the backend to your Vercel domain(s), e.g. `https://carvaluate.vercel.app,https://your-custom-domain.com`.
+
+### Free-tier demo deploy (step by step)
+
+1. **Database (Neon)**: create a free project and copy the pooled connection string; it becomes `DATABASE_URL` / `PROD_DATABASE_URL` (use the `postgresql+psycopg://` scheme).
+2. **Backend image**: push to `main` so `deploy.yml` publishes `ghcr.io/<owner>/carvaluate-backend:latest` (model included), then make the GHCR package public (GitHub → Packages → package settings).
+3. **Backend host (Render)**: New → Web Service → *Existing image* → `ghcr.io/<owner>/carvaluate-backend:latest`, port `8000`, health check path `/api/v1/ready`. Set `SECRET_KEY` (`openssl rand -hex 32`), `DATABASE_URL`, `ENV=production`, `CORS_ORIGINS=https://<your-app>.vercel.app`. Run migrations once with `PROD_DATABASE_URL` set as a repo secret (the deploy workflow applies them), or from a shell: `cd backend && DATABASE_URL=... uv run alembic upgrade head`.
+4. **Frontend (Vercel)**: import the repo, root directory `frontend/`, env `VITE_API_URL=https://<your-service>.onrender.com`. Add `VERCEL_TOKEN` as a repo secret so later pushes deploy automatically.
+5. **Verify**: `curl https://<your-service>.onrender.com/api/v1/ready` should report `model: ok` and `database: ok`; then add `DEPLOY_API_URL` as a repo secret to enable the post-deploy smoke test.
+
+Free Render services sleep when idle, so the first request after a pause can take ~30–60 s.
 
 ### CI/CD
 
@@ -111,4 +124,5 @@ make check   # ruff, mypy, pytest (cov >= 80%), eslint, tsc, vitest, builds
 - Dataset: synthetic-but-realistic used-car listings (see `ml/data/README.md` for provenance; verified metrics, reproduction steps, and limitations in `ml/README.md`).
 - Model: XGBoost inside a scikit-learn `Pipeline` (identical preprocessing at train & inference), quantile q10/q90 models for the confidence band, permutation importance for attributions.
 - Quality gate: training fails if holdout R² < 0.80 or MAPE > 12%.
+- **Real-data benchmark**: because the training data is synthetic, `ml/benchmark_real.py` cross-validates the same approach on ~1,000 real Indian listings. XGBoost on a log target reaches **18% MAPE (11% median error) vs 34% for linear regression**, with R² 0.64 vs 0.58. Full table and analysis in `ml/README.md`; run with `make ml-benchmark`.
 - Retrain: `make ml-train` (metrics land in `ml/metrics.json`, artifact in `ml/models/`).
