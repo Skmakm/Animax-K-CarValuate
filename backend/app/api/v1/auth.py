@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_request_settings
 from app.core.config import Settings
-from app.core.rate_limit import limiter
+from app.core.rate_limit import auth_limit, limiter, refresh_limit
 from app.db.models import User
 from app.db.session import get_db
 from app.schemas.auth import LoginIn, RefreshIn, RegisterIn, TokenPair, UserPublic
@@ -22,7 +22,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
     status_code=status.HTTP_201_CREATED,
     summary="Register a new account",
 )
-@limiter.limit("10/minute")
+@limiter.limit(auth_limit)
 def register(
     payload: RegisterIn,
     request: Request,
@@ -35,7 +35,7 @@ def register(
 
 
 @router.post("/login", response_model=TokenPair, summary="Log in")
-@limiter.limit("10/minute")
+@limiter.limit(auth_limit)
 def login(
     payload: LoginIn,
     request: Request,
@@ -50,7 +50,7 @@ def login(
 
 
 @router.post("/refresh", response_model=TokenPair, summary="Refresh tokens")
-@limiter.limit("30/minute")
+@limiter.limit(refresh_limit)
 def refresh(
     payload: RefreshIn,
     request: Request,
@@ -66,7 +66,7 @@ def refresh(
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, summary="Log out")
-@limiter.limit("10/minute")
+@limiter.limit(auth_limit)
 def logout(
     request: Request,
     response: Response,

@@ -36,8 +36,9 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     valuation_rate_limit: str = "30/minute"
     auth_rate_limit: str = "10/minute"
+    trusted_proxy_hosts: Annotated[list[str], NoDecode] = Field(default=[])
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("cors_origins", "trusted_proxy_hosts", mode="before")
     @classmethod
     def split_origins(cls, v: str | list[str]) -> list[str]:
         if isinstance(v, str):

@@ -71,6 +71,8 @@ Interactive docs are served by the backend at `/docs` (Swagger UI) and `/redoc`;
 | `CORS_ORIGINS` | backend | comma-separated allowlist |
 | `ML_MODEL_PATH` | backend | default `ml/models/latest.joblib` |
 | `ENV` | backend | `local` \| `staging` \| `production` |
+| `VALUATION_RATE_LIMIT` / `AUTH_RATE_LIMIT` | backend | Rate limits per client address (default `30/minute`, `10/minute`) |
+| `TRUSTED_PROXY_HOSTS` | backend | Comma-separated proxy addresses/CIDRs whose `X-Forwarded-For` is trusted; empty ignores the header |
 | `VITE_API_URL` | frontend | Backend base URL, e.g. `https://api.carvaluate.io` |
 
 See `backend/.env.example` and `frontend/.env.example`.
