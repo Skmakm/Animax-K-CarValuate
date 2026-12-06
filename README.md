@@ -90,6 +90,16 @@ make check   # ruff, mypy, pytest (cov >= 80%), eslint, tsc, vitest, builds
 - **Database**: managed Postgres (Neon/Supabase) via `DATABASE_URL`.
 - **CORS**: set `CORS_ORIGINS` on the backend to your Vercel domain(s), e.g. `https://carvaluate.vercel.app,https://your-custom-domain.com`.
 
+### Free-tier demo deploy (step by step)
+
+1. **Database (Neon)**: create a free project and copy the pooled connection string; it becomes `DATABASE_URL` / `PROD_DATABASE_URL` (use the `postgresql+psycopg://` scheme).
+2. **Backend image**: push to `main` so `deploy.yml` publishes `ghcr.io/<owner>/carvaluate-backend:latest` (model included), then make the GHCR package public (GitHub → Packages → package settings).
+3. **Backend host (Render)**: New → Web Service → *Existing image* → `ghcr.io/<owner>/carvaluate-backend:latest`, port `8000`, health check path `/api/v1/ready`. Set `SECRET_KEY` (`openssl rand -hex 32`), `DATABASE_URL`, `ENV=production`, `CORS_ORIGINS=https://<your-app>.vercel.app`. Run migrations once with `PROD_DATABASE_URL` set as a repo secret (the deploy workflow applies them), or from a shell: `cd backend && DATABASE_URL=... uv run alembic upgrade head`.
+4. **Frontend (Vercel)**: import the repo, root directory `frontend/`, env `VITE_API_URL=https://<your-service>.onrender.com`. Add `VERCEL_TOKEN` as a repo secret so later pushes deploy automatically.
+5. **Verify**: `curl https://<your-service>.onrender.com/api/v1/ready` should report `model: ok` and `database: ok`; then add `DEPLOY_API_URL` as a repo secret to enable the post-deploy smoke test.
+
+Free Render services sleep when idle, so the first request after a pause can take ~30–60 s.
+
 ### CI/CD
 
 - PRs: lint, typecheck, tests (backend coverage gate, frontend, ML smoke train) — `.github/workflows/ci.yml`. The trained artifact is passed to the backend (pytest) and docker jobs; the docker job gates on `/api/v1/ready` plus an authenticated valuation, so a model-less image fails CI.
