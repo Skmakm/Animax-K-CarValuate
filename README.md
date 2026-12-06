@@ -4,7 +4,7 @@ ML-powered used-car price valuation platform. FastAPI + XGBoost backend, React +
 
 ## Quickstart (no Docker)
 
-Prerequisites: [uv](https://docs.astral.sh/uv/) (manages Python 3.11 automatically), Node 20+.
+Prerequisites: [uv](https://docs.astral.sh/uv/) (manages Python 3.12 automatically — the version CI and the Docker image use), Node 24+ (the test environment's jsdom requires `^22.22.2 || ^24.15.0 || >=26`).
 
 ```bash
 make install                 # backend (uv) + frontend (npm)
@@ -47,6 +47,7 @@ flowchart LR
 - `ml/` — dataset, training pipeline (`train.py`), contract tests, model artifacts (transformers live in `backend/app/ml_transformers.py` so served artifacts unpickle cleanly).
 - `frontend/` — React 18+ + Vite + Tailwind SPA: valuation flow, results, dashboard, auth.
 - `.github/workflows/` — `ci.yml` (PR gates), `deploy.yml` (image publish, DB migration, Vercel deploy).
+- `legacy/` — the original Streamlit prototype, kept for reference only; unmaintained and not built by CI (see `legacy/README.md`).
 
 ## Contributing
 
