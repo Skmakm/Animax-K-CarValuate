@@ -74,24 +74,33 @@ jobs:
   frontend:
     name: Deploy frontend to Vercel
     runs-on: ubuntu-latest
+    env:
+      HAS_VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
       - name: Install Vercel CLI
+        if: env.HAS_VERCEL_TOKEN == 'true'
         run: npm i -g vercel@latest
       - name: Pull Vercel environment
+        if: env.HAS_VERCEL_TOKEN == 'true'
         working-directory: frontend
         run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
       - name: Build
+        if: env.HAS_VERCEL_TOKEN == 'true'
         working-directory: frontend
         run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
       - name: Deploy to production
+        if: env.HAS_VERCEL_TOKEN == 'true'
         working-directory: frontend
         run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+      - name: Frontend deploy skipped (VERCEL_TOKEN not configured)
+        if: env.HAS_VERCEL_TOKEN != 'true'
+        run: echo "VERCEL_TOKEN secret is not set; skipping frontend deploy."
 
   smoke:
     name: Post-deploy smoke (readiness + valuation)
