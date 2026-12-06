@@ -105,13 +105,15 @@ make check   # ruff, mypy, pytest (cov >= 80%), eslint, tsc, vitest, builds
 3. **Backend host (Render)**: New → Web Service → *Existing image* → `ghcr.io/<owner>/carvaluate-backend:latest`, port `8000`, health check path `/api/v1/ready`. Set `SECRET_KEY` (`openssl rand -hex 32`), `DATABASE_URL`, `ENV=production`, `CORS_ORIGINS=https://<your-app>.vercel.app`. Run migrations once with `PROD_DATABASE_URL` set as a repo secret (the deploy workflow applies them), or from a shell: `cd backend && DATABASE_URL=... uv run alembic upgrade head`.
 4. **Frontend (Vercel)**: import the repo, root directory `frontend/`, env `VITE_API_URL=https://<your-service>.onrender.com`. Add `VERCEL_TOKEN` as a repo secret so later pushes deploy automatically.
 5. **Verify**: `curl https://<your-service>.onrender.com/api/v1/ready` should report `model: ok` and `database: ok`; then add `DEPLOY_API_URL` as a repo secret to enable the post-deploy smoke test.
+6. **Automatic backend rollouts**: Render → service → Settings → *Deploy Hook* → copy the URL into the `RENDER_DEPLOY_HOOK_URL` repo secret. Every push to `main` then redeploys the backend, and the smoke job waits until the live API serves the newly trained model before checking it.
+7. **Rate limiting behind Render's proxy**: requests reach the app through Render's load balancer, so every visitor shares the proxy's address unless the proxy is trusted. The request log shows the direct `peer`; set `TRUSTED_PROXY_HOSTS` to the range it comes from (e.g. `10.0.0.0/8` if peers are `10.x.x.x`) so each visitor gets their own limit.
 
-Free Render services sleep when idle, so the first request after a pause can take ~30–60 s.
+Free Render services sleep when idle, so the first request after a pause can take ~30–60 s. Two mitigations are built in: the SPA shows a "waking up the server" notice when a request runs long (and retries safe GET requests), and `.github/workflows/keep-warm.yml` pings `/health` every 10 minutes during Indian daytime. It pings `/health` rather than `/ready` so the Neon database can still suspend and use no free-tier compute.
 
 ### CI/CD
 
 - PRs: lint, typecheck, tests (backend coverage gate, frontend, ML smoke train) — `.github/workflows/ci.yml`. The trained artifact is passed to the backend (pytest) and docker jobs; the docker job gates on `/api/v1/ready` plus an authenticated valuation, so a model-less image fails CI.
-- main: migrate DB (when `PROD_DATABASE_URL` is set) → build+push model-carrying backend image → deploy frontend via `VERCEL_TOKEN` → post-deploy smoke (`/ready` + one valuation) when `DEPLOY_API_URL` is set — `.github/workflows/deploy.yml`.
+- main: migrate DB (when `PROD_DATABASE_URL` is set) → build+push model-carrying backend image → roll out on Render via `RENDER_DEPLOY_HOOK_URL` → wait until the live API serves the new model version → post-deploy smoke (`/ready` + one valuation) when `DEPLOY_API_URL` is set — `.github/workflows/deploy.yml`. The frontend deploys through Vercel's Git integration (or `VERCEL_TOKEN`).
 
 **Deploy secrets** (repo → Settings → Secrets → Actions):
 
@@ -119,7 +121,8 @@ Free Render services sleep when idle, so the first request after a pause can tak
 |---|---|---|
 | `VERCEL_TOKEN` | for frontend deploys | Vercel CLI auth (`vercel pull/build/deploy`) |
 | `PROD_DATABASE_URL` | for migrations | Target DB for `alembic upgrade head`; migrate job skips cleanly when unset |
-| `DEPLOY_API_URL` | for deploy smoke | Public backend URL for the post-deploy readiness + valuation check; smoke skips cleanly when unset |
+| `DEPLOY_API_URL` | for deploy smoke | Public backend URL for the post-deploy readiness + valuation check and the keep-warm ping; both skip cleanly when unset |
+| `RENDER_DEPLOY_HOOK_URL` | for backend rollouts | Render deploy hook; when set, each push to `main` redeploys the backend and the smoke waits for the new model version |
 
 ### Rollback runbook
 

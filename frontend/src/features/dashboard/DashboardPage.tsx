@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { apiFetch, describeApiError } from '@/lib/api'
 import type { HistoryResponse, Quote } from '@/lib/types'
-import { formatCurrency, formatDate, formatKm } from '@/lib/format'
+import { formatCurrency, formatDate, formatMiles } from '@/lib/format'
 import { Button } from '@/components/ui/Button'
 import { cardStyles } from '@/components/ui/styles'
 
@@ -149,7 +149,7 @@ export function DashboardPage() {
                       </Link>
                     </td>
                     <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
-                      {formatKm(quote.mileage)}
+                      {formatMiles(quote.mileage)}
                     </td>
                     <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">
                       {formatCurrency(quote.predicted_price, quote.currency)}
@@ -190,7 +190,7 @@ export function DashboardPage() {
                     </span>
                   </div>
                   <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                    {formatKm(quote.mileage)} · {quote.model_version}
+                    {formatMiles(quote.mileage)} · {quote.model_version}
                   </div>
                 </Link>
               </li>

@@ -41,9 +41,13 @@ REQUIRED_COLUMNS: list[str] = [
     TARGET_COLUMN,
 ]
 
-YEAR_RANGE = (1950, 2027)
-MILEAGE_MAX = 1_500_000
-ENGINE_CAPACITY_RANGE = (0.5, 9.0)
+# Accepted input ranges = the ranges the model was trained on (cars.csv spans
+# 2000-2025, <= 380k miles, 1.0-4.7 L). Scoring outside them would be
+# extrapolation, so the API rejects it instead of returning a confident guess.
+# The frontend mirrors these in frontend/src/lib/carCatalog.json (drift-tested).
+YEAR_RANGE = (2000, REFERENCE_YEAR)
+MILEAGE_MAX = 400_000  # miles
+ENGINE_CAPACITY_RANGE = (1.0, 5.0)
 OWNER_COUNT_RANGE = (1, 5)
 
 MODEL_CATALOG: dict[str, dict[str, tuple[str, float]]] = {

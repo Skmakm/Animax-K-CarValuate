@@ -14,8 +14,8 @@ export function formatDate(iso: string): string {
   })
 }
 
-export function formatKm(value: number): string {
-  return `${new Intl.NumberFormat('en-US').format(value)} km`
+export function formatMiles(value: number): string {
+  return `${new Intl.NumberFormat('en-US').format(value)} mi`
 }
 
 export function formatPercent(value: number): string {

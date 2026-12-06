@@ -25,7 +25,8 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
   await user.selectOptions(screen.getByLabelText('Make'), 'Toyota')
   await user.selectOptions(screen.getByLabelText('Model'), 'Corolla')
   await user.type(screen.getByLabelText('Year'), '2019')
-  await user.type(screen.getByLabelText('Mileage (km)'), '65000')
+  await user.type(screen.getByLabelText('Mileage (miles)'), '65000')
+  await user.clear(screen.getByLabelText('Engine (L)'))
   await user.type(screen.getByLabelText('Engine (L)'), '1.8')
   await user.type(screen.getByLabelText('Owners'), '1')
   await user.selectOptions(screen.getByLabelText('Fuel type'), 'Petrol')
@@ -41,12 +42,12 @@ describe('valuation form', () => {
 
     await fillValidForm(user)
     await user.clear(screen.getByLabelText('Year'))
-    await user.type(screen.getByLabelText('Year'), '1899')
+    await user.type(screen.getByLabelText('Year'), '1994')
 
     await user.click(screen.getByRole('button', { name: 'Get my estimate' }))
 
     expect(
-      await screen.findByText('Year must be between 1950 and 2027'),
+      await screen.findByText('Year must be between 2000 and 2026'),
     ).toBeInTheDocument()
     expect(tracker.valuationPosts()).toBe(0)
     expect(screen.queryByText('Estimated market value')).not.toBeInTheDocument()
@@ -69,5 +70,24 @@ describe('valuation form', () => {
     ).toBeInTheDocument()
     expect(tracker.valuationPosts()).toBe(1)
     tracker.stop()
+  })
+
+  it('pre-fills the body type and typical engine size for the chosen model', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<App />, ['/'])
+
+    await user.selectOptions(screen.getByLabelText('Make'), 'Toyota')
+    await user.selectOptions(screen.getByLabelText('Model'), 'RAV4')
+
+    expect(screen.getByLabelText('Body type')).toHaveValue('SUV')
+    expect(screen.getByLabelText('Engine (L)')).toHaveValue(2.7)
+    expect(
+      screen.getByText('Typical for this model: 2.7 L'),
+    ).toBeInTheDocument()
+  })
+
+  it('labels mileage in miles, the unit the model was trained on', () => {
+    renderWithProviders(<App />, ['/'])
+    expect(screen.getByLabelText('Mileage (miles)')).toBeInTheDocument()
   })
 })

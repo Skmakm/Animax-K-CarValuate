@@ -9,13 +9,15 @@
  *
  * All errors surface as ApiError with problem-details fields normalized in.
  */
+import { networkTiming, sleep, trackRequest } from './serverStatus'
 import type { FieldError, ProblemDetails, TokenPair } from './types'
 
 const API_PREFIX = '/api/v1'
-const configuredBaseUrl = (import.meta.env.VITE_API_URL ?? '').replace(
-  /\/+$/,
-  '',
-)
+// Trimmed so a stray space or newline pasted into the hosting dashboard cannot
+// produce an invalid URL that fails every request.
+const configuredBaseUrl = (import.meta.env.VITE_API_URL ?? '')
+  .trim()
+  .replace(/\/+$/, '')
 
 export const REFRESH_STORAGE_KEY = 'carvaluate.refresh_token'
 
@@ -168,6 +170,47 @@ export async function apiFetch<T>(
   return request<T>(path, options, false)
 }
 
+const RETRYABLE_STATUSES = new Set([502, 503, 504])
+
+/**
+ * fetch with wake-up tracking and retries.
+ *
+ * Only GET requests are retried (on a network failure or a 502/503/504 while
+ * the host restarts): they are safe to repeat. A POST that might already have
+ * reached the server (e.g. saving a quote) is never sent twice.
+ */
+async function fetchWithRetry(
+  url: string,
+  init: RequestInit,
+): Promise<Response> {
+  const done = trackRequest()
+  const retryable = (init.method ?? 'GET').toUpperCase() === 'GET'
+  const delays = retryable ? networkTiming.retryDelaysMs : []
+  try {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        const response = await fetch(url, init)
+        if (
+          !RETRYABLE_STATUSES.has(response.status) ||
+          attempt >= delays.length
+        )
+          return response
+      } catch (error) {
+        if (init.signal?.aborted) throw error
+        if (attempt >= delays.length)
+          throw new ApiError(
+            0,
+            'Network error',
+            'Could not reach the server. Check your connection and try again.',
+          )
+      }
+      await sleep(delays[attempt])
+    }
+  } finally {
+    done()
+  }
+}
+
 async function request<T>(
   path: string,
   options: ApiFetchOptions,
@@ -183,21 +226,12 @@ async function request<T>(
   const token = getAccessToken()
   if (auth && token !== null) finalHeaders.Authorization = `Bearer ${token}`
 
-  let response: Response
-  try {
-    response = await fetch(resolveUrl(path), {
-      method,
-      headers: finalHeaders,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal,
-    })
-  } catch {
-    throw new ApiError(
-      0,
-      'Network error',
-      'Could not reach the server. Check your connection and try again.',
-    )
-  }
+  const response = await fetchWithRetry(resolveUrl(path), {
+    method,
+    headers: finalHeaders,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal,
+  })
 
   if (
     response.status === 401 &&

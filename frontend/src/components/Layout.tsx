@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Footer } from './Footer'
 import { Header } from './Header'
+import { ServerWakeNotice } from './ServerWakeNotice'
 
 export function Layout() {
   return (
@@ -13,6 +14,7 @@ export function Layout() {
         Skip to content
       </a>
       <Header />
+      <ServerWakeNotice />
       <main
         id="main-content"
         className="mx-auto w-full max-w-6xl flex-1 px-4 py-8"

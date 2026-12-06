@@ -20,12 +20,12 @@ class CarInput(BaseModel):
 
     make: str = Field(min_length=1, max_length=60)
     model: str = Field(min_length=1, max_length=60)
-    year: int = Field(ge=1950, le=2027)
-    mileage: int = Field(ge=0, le=1_500_000, description="Odometer reading (km)")
+    year: int = Field(ge=2000, le=2026, description="Model year (training data range)")
+    mileage: int = Field(ge=0, le=400_000, description="Odometer reading (miles)")
     fuel_type: str = Field(pattern="^(Petrol|Diesel|Hybrid|Electric)$")
     transmission: str = Field(pattern="^(Manual|Automatic)$")
     body_type: str = Field(pattern="^(Sedan|SUV|Hatchback|Coupe|Pickup)$")
-    engine_capacity: float = Field(ge=0.5, le=9.0, description="Engine size (liters)")
+    engine_capacity: float = Field(ge=1.0, le=5.0, description="Engine size (liters)")
     owner_count: int = Field(ge=1, le=5)
 
 

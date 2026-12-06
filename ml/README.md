@@ -105,14 +105,20 @@ Reproduce: `make ml-benchmark` (a few seconds).
 - **Frozen reference year.** `REFERENCE_YEAR = 2026` is duplicated in
   `schema.py` and `backend/app/ml_transformers.py` (kept separate because the
   artifact pickles transformer references); the drift test enforces equality.
-  Years up to 2027 are accepted, making `car_age = −1` for 2027 models.
+- **Inputs are limited to the training range.** The API accepts years
+  2000–2026, up to 400,000 miles and 1.0–5.0 L engines (`YEAR_RANGE`,
+  `MILEAGE_MAX`, `ENGINE_CAPACITY_RANGE` in `schema.py`): the span of
+  `cars.csv`. Anything outside would be extrapolation, so it is rejected with
+  a 422 rather than priced with false confidence. Mileage is in **miles**.
 - **Artifact/class-path coupling.** `latest.joblib` pickles references to
   `backend/app/ml_transformers.py`; moving or renaming those classes
   invalidates every trained artifact and requires retraining. sklearn/xgboost
   major-version changes can also break unpickling.
-- **Frontend contract is not auto-checked.** The zod schema in
-  `frontend/src/features/valuation/valuationSchema.ts` mirrors this contract
-  by hand; only the ml ↔ backend agreement is enforced by tests today.
+- **Frontend contract.** The form's limits and the make → model → body type
+  catalog live in `frontend/src/lib/carCatalog.json`;
+  `backend/tests/test_contract_drift.py` fails if it drifts from `schema.py`.
+  The form pre-fills each model's typical body type and engine size (the
+  training median), but the user can still override them.
 
 ## Related docs
 

@@ -8,7 +8,9 @@ import {
   BODY_TYPES,
   CAR_MAKES,
   FUEL_TYPES,
+  LIMITS,
   TRANSMISSIONS,
+  modelSpec,
   modelsForMake,
 } from '@/lib/carCatalog'
 import { Button } from '@/components/ui/Button'
@@ -43,7 +45,21 @@ export function ValuationForm() {
   })
 
   const selectedMake = useWatch({ control, name: 'make' }) ?? ''
+  const selectedModel = useWatch({ control, name: 'model' }) ?? ''
   const models = modelsForMake(selectedMake)
+  const spec = modelSpec(selectedMake, selectedModel)
+
+  // Picking a model pre-fills what it is normally sold as, so the form starts
+  // from a realistic car (a RAV4 is an SUV with a ~2.7 L engine). Both stay
+  // editable for unusual cars.
+  function applyModelDefaults(model: string) {
+    const defaults = modelSpec(selectedMake, model)
+    if (defaults === undefined) return
+    setValue('body_type', defaults.body_type, { shouldValidate: true })
+    setValue('engine_capacity', defaults.engine_capacity, {
+      shouldValidate: true,
+    })
+  }
 
   function onSubmit(values: ValuationFormValues) {
     mutation.mutate(values)
@@ -82,7 +98,10 @@ export function ValuationForm() {
           disabled={selectedMake === ''}
           aria-invalid={errors.model ? true : undefined}
           aria-describedby={errors.model ? 'model-error' : undefined}
-          {...register('model')}
+          {...register('model', {
+            onChange: (event: { target: { value: string } }) =>
+              applyModelDefaults(event.target.value),
+          })}
         >
           <option value="">
             {selectedMake === '' ? 'Select a make first' : 'Select model'}
@@ -99,14 +118,14 @@ export function ValuationForm() {
         id="year"
         label="Year"
         error={errors.year?.message}
-        hint="1950 – 2027"
+        hint={`${LIMITS.yearMin} – ${LIMITS.yearMax}`}
       >
         <input
           id="year"
           type="number"
           inputMode="numeric"
-          min={1950}
-          max={2027}
+          min={LIMITS.yearMin}
+          max={LIMITS.yearMax}
           step={1}
           placeholder="e.g. 2019"
           className={inputStyles}
@@ -118,7 +137,7 @@ export function ValuationForm() {
 
       <Field
         id="mileage"
-        label="Mileage (km)"
+        label="Mileage (miles)"
         error={errors.mileage?.message}
         hint="Current odometer reading"
       >
@@ -127,7 +146,7 @@ export function ValuationForm() {
           type="number"
           inputMode="numeric"
           min={0}
-          max={1500000}
+          max={LIMITS.mileageMax}
           step={1}
           placeholder="e.g. 65000"
           className={inputStyles}
@@ -141,14 +160,18 @@ export function ValuationForm() {
         id="engine_capacity"
         label="Engine (L)"
         error={errors.engine_capacity?.message}
-        hint="0.5 – 9.0 liters"
+        hint={
+          spec === undefined
+            ? `${LIMITS.engineMin.toFixed(1)} – ${LIMITS.engineMax.toFixed(1)} liters`
+            : `Typical for this model: ${spec.engine_capacity.toFixed(1)} L`
+        }
       >
         <input
           id="engine_capacity"
           type="number"
           inputMode="decimal"
-          min={0.5}
-          max={9}
+          min={LIMITS.engineMin}
+          max={LIMITS.engineMax}
           step={0.1}
           placeholder="e.g. 1.8"
           className={inputStyles}
@@ -166,14 +189,14 @@ export function ValuationForm() {
         id="owner_count"
         label="Owners"
         error={errors.owner_count?.message}
-        hint="1 – 5"
+        hint={`${LIMITS.ownersMin} – ${LIMITS.ownersMax}`}
       >
         <input
           id="owner_count"
           type="number"
           inputMode="numeric"
-          min={1}
-          max={5}
+          min={LIMITS.ownersMin}
+          max={LIMITS.ownersMax}
           step={1}
           placeholder="e.g. 1"
           className={inputStyles}

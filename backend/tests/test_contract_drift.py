@@ -10,8 +10,10 @@ review diligence.
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
@@ -28,6 +30,7 @@ from schema import (  # noqa: E402
     ENGINE_CAPACITY_RANGE,
     FUEL_TYPES,
     MILEAGE_MAX,
+    MODEL_CATALOG,
     MODEL_INPUT_FEATURES,
     OWNER_COUNT_RANGE,
     TRANSMISSIONS,
@@ -122,3 +125,37 @@ class TestNumericBoundsContract:
         assert_accepted({"owner_count": high})
         assert_rejected({"owner_count": low - 1})
         assert_rejected({"owner_count": high + 1})
+
+
+FRONTEND_CATALOG = REPO_ROOT / "frontend" / "src" / "lib" / "carCatalog.json"
+
+
+class TestFrontendCatalogContract:
+    """The SPA's form limits and catalog must match what the model was trained on."""
+
+    @pytest.fixture(scope="class")
+    def catalog(self) -> dict[str, Any]:
+        return json.loads(FRONTEND_CATALOG.read_text(encoding="utf-8"))
+
+    def test_limits_match_ml_contract(self, catalog: dict[str, Any]) -> None:
+        limits = catalog["limits"]
+        assert tuple(limits["year"]) == YEAR_RANGE
+        assert limits["mileage_max"] == MILEAGE_MAX
+        assert tuple(limits["engine_capacity"]) == ENGINE_CAPACITY_RANGE
+        assert tuple(limits["owner_count"]) == OWNER_COUNT_RANGE
+
+    def test_makes_and_models_match_ml_catalog(self, catalog: dict[str, Any]) -> None:
+        frontend = {make: set(models) for make, models in catalog["models"].items()}
+        ml = {make: set(models) for make, models in MODEL_CATALOG.items()}
+        assert frontend == ml
+
+    def test_default_body_type_is_the_catalog_body_type(self, catalog: dict[str, Any]) -> None:
+        for make, models in catalog["models"].items():
+            for model, spec in models.items():
+                assert spec["body_type"] == MODEL_CATALOG[make][model][0], (make, model)
+
+    def test_default_engine_is_within_accepted_range(self, catalog: dict[str, Any]) -> None:
+        low, high = ENGINE_CAPACITY_RANGE
+        for models in catalog["models"].values():
+            for spec in models.values():
+                assert low <= spec["engine_capacity"] <= high

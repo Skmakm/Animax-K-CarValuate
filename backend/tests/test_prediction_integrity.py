@@ -14,9 +14,11 @@ from app.services import model_runtime
 from app.services.valuation_service import PredictionIntegrityError, predict_batch
 
 EDGE_CARS = [
-    {"year": 1950, "mileage": 1_500_000},  # oldest + max mileage
-    {"year": 2027, "mileage": 0},  # newest allowed year (car_age = -1)
-    {"year": 1950, "mileage": 0},  # combined extremes
+    {"year": 2000, "mileage": 400_000},  # oldest + max mileage
+    {"year": 2026, "mileage": 0},  # newest allowed year (car_age = 0)
+    {"year": 2000, "mileage": 0},  # combined extremes
+    {"engine_capacity": 1.0},  # smallest allowed engine
+    {"engine_capacity": 5.0},  # largest allowed engine
 ]
 
 

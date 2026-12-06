@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.services import model_runtime
@@ -71,3 +72,16 @@ def test_openapi_docs_available(client: TestClient) -> None:
         "/api/v1/ready",
     ]:
         assert path in paths, f"missing {path} in OpenAPI spec"
+
+
+def test_request_log_records_peer_but_not_client_ip(
+    client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level("INFO"):
+        client.get("/api/v1/health", headers={"X-Forwarded-For": "198.51.100.7"})
+    output = caplog.text
+    assert "request_completed" in output
+    assert "peer" in output
+    assert "client_via_proxy" in output
+    # Untrusted sender: the forwarded address is neither used nor logged.
+    assert "198.51.100.7" not in output
