@@ -1,21 +1,30 @@
 import type { BodyType, FuelType, Transmission } from './types'
+import catalog from './carCatalog.json'
 
-export const CAR_CATALOG: Record<string, readonly string[]> = {
-  Toyota: ['Corolla', 'Camry', 'RAV4'],
-  Honda: ['Civic', 'Accord', 'CR-V'],
-  Ford: ['Focus', 'Fusion', 'F-150'],
-  Volkswagen: ['Golf', 'Passat', 'Tiguan'],
-  Hyundai: ['Accent', 'Elantra', 'Tucson'],
-  Kia: ['Rio', 'Forte', 'Sportage'],
-  Mazda: ['Mazda3', 'CX-5', 'MX-5'],
-  Nissan: ['Versa', 'Altima', 'Rogue'],
-  Chevrolet: ['Malibu', 'Equinox', 'Silverado'],
-  BMW: ['3 Series', '5 Series', 'X5'],
-  'Mercedes-Benz': ['C-Class', 'E-Class', 'GLC'],
-  Audi: ['A3', 'A4', 'Q5'],
+// Single source for the form's catalog and limits. The JSON is generated from
+// ml/schema.py + ml/data/cars.csv, and backend/tests/test_contract_drift.py
+// fails CI if it drifts from what the model was trained on.
+
+export interface ModelSpec {
+  /** The body type this model is sold as (the training data's catalog value). */
+  body_type: BodyType
+  /** Median engine size for this model in the training data, in liters. */
+  engine_capacity: number
 }
 
-export const CAR_MAKES: readonly string[] = Object.keys(CAR_CATALOG)
+const MODELS = catalog.models as Record<string, Record<string, ModelSpec>>
+
+export const LIMITS = {
+  yearMin: catalog.limits.year[0],
+  yearMax: catalog.limits.year[1],
+  mileageMax: catalog.limits.mileage_max,
+  engineMin: catalog.limits.engine_capacity[0],
+  engineMax: catalog.limits.engine_capacity[1],
+  ownersMin: catalog.limits.owner_count[0],
+  ownersMax: catalog.limits.owner_count[1],
+} as const
+
+export const CAR_MAKES: readonly string[] = Object.keys(MODELS)
 
 export const FUEL_TYPES: readonly FuelType[] = [
   'Petrol',
@@ -33,5 +42,9 @@ export const BODY_TYPES: readonly BodyType[] = [
 ]
 
 export function modelsForMake(make: string): readonly string[] {
-  return CAR_CATALOG[make] ?? []
+  return Object.keys(MODELS[make] ?? {})
+}
+
+export function modelSpec(make: string, model: string): ModelSpec | undefined {
+  return MODELS[make]?.[model]
 }

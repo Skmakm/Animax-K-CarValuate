@@ -1,0 +1,179 @@
+{
+  "_comment": "Generated from ml/schema.py and ml/data/cars.csv. Limits are the ranges the model was trained on; backend/tests/test_contract_drift.py fails if this file drifts from ml/schema.py.",
+  "limits": {
+    "year": [2000, 2026],
+    "mileage_max": 400000,
+    "engine_capacity": [1.0, 5.0],
+    "owner_count": [1, 5]
+  },
+  "models": {
+    "Toyota": {
+      "Corolla": {
+        "body_type": "Sedan",
+        "engine_capacity": 2.4
+      },
+      "Camry": {
+        "body_type": "Sedan",
+        "engine_capacity": 2.7
+      },
+      "RAV4": {
+        "body_type": "SUV",
+        "engine_capacity": 2.7
+      }
+    },
+    "Honda": {
+      "Civic": {
+        "body_type": "Sedan",
+        "engine_capacity": 2.5
+      },
+      "Accord": {
+        "body_type": "Sedan",
+        "engine_capacity": 2.7
+      },
+      "CR-V": {
+        "body_type": "SUV",
+        "engine_capacity": 2.8
+      }
+    },
+    "Ford": {
+      "Focus": {
+        "body_type": "Hatchback",
+        "engine_capacity": 2.3
+      },
+      "Fusion": {
+        "body_type": "Sedan",
+        "engine_capacity": 2.5
+      },
+      "F-150": {
+        "body_type": "Pickup",
+        "engine_capacity": 3.1
+      }
+    },
+    "Volkswagen": {
+      "Golf": {
+        "body_type": "Hatchback",
+        "engine_capacity": 2.5
+      },
+      "Passat": {
+        "body_type": "Sedan",
+        "engine_capacity": 2.6
+      },
+      "Tiguan": {
+        "body_type": "SUV",
+        "engine_capacity": 2.9
+      }
+    },
+    "Hyundai": {
+      "Accent": {
+        "body_type": "Hatchback",
+        "engine_capacity": 2.2
+      },
+      "Elantra": {
+        "body_type": "Sedan",
+        "engine_capacity": 2.4
+      },
+      "Tucson": {
+        "body_type": "SUV",
+        "engine_capacity": 2.7
+      }
+    },
+    "Kia": {
+      "Rio": {
+        "body_type": "Hatchback",
+        "engine_capacity": 2.2
+      },
+      "Forte": {
+        "body_type": "Sedan",
+        "engine_capacity": 2.3
+      },
+      "Sportage": {
+        "body_type": "SUV",
+        "engine_capacity": 2.6
+      }
+    },
+    "Mazda": {
+      "Mazda3": {
+        "body_type": "Sedan",
+        "engine_capacity": 2.5
+      },
+      "CX-5": {
+        "body_type": "SUV",
+        "engine_capacity": 2.7
+      },
+      "MX-5": {
+        "body_type": "Coupe",
+        "engine_capacity": 2.7
+      }
+    },
+    "Nissan": {
+      "Versa": {
+        "body_type": "Sedan",
+        "engine_capacity": 2.2
+      },
+      "Altima": {
+        "body_type": "Sedan",
+        "engine_capacity": 2.6
+      },
+      "Rogue": {
+        "body_type": "SUV",
+        "engine_capacity": 2.7
+      }
+    },
+    "Chevrolet": {
+      "Malibu": {
+        "body_type": "Sedan",
+        "engine_capacity": 2.5
+      },
+      "Equinox": {
+        "body_type": "SUV",
+        "engine_capacity": 2.6
+      },
+      "Silverado": {
+        "body_type": "Pickup",
+        "engine_capacity": 3.1
+      }
+    },
+    "BMW": {
+      "3 Series": {
+        "body_type": "Sedan",
+        "engine_capacity": 3.3
+      },
+      "5 Series": {
+        "body_type": "Sedan",
+        "engine_capacity": 3.7
+      },
+      "X5": {
+        "body_type": "SUV",
+        "engine_capacity": 4.0
+      }
+    },
+    "Mercedes-Benz": {
+      "C-Class": {
+        "body_type": "Sedan",
+        "engine_capacity": 3.3
+      },
+      "E-Class": {
+        "body_type": "Sedan",
+        "engine_capacity": 3.8
+      },
+      "GLC": {
+        "body_type": "SUV",
+        "engine_capacity": 3.6
+      }
+    },
+    "Audi": {
+      "A3": {
+        "body_type": "Sedan",
+        "engine_capacity": 3.0
+      },
+      "A4": {
+        "body_type": "Sedan",
+        "engine_capacity": 3.2
+      },
+      "Q5": {
+        "body_type": "SUV",
+        "engine_capacity": 3.3
+      }
+    }
+  }
+}

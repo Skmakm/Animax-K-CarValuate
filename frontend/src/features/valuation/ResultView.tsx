@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { formatKm } from '@/lib/format'
+import { formatMiles } from '@/lib/format'
 import type { CarInput, Valuation } from '@/lib/types'
 import { Button } from '@/components/ui/Button'
 import { cardStyles, chipStyles } from '@/components/ui/styles'
@@ -28,7 +28,7 @@ export function ResultView({
   const { user } = useAuth()
 
   const details: Array<{ label: string; value: string }> = [
-    { label: 'Odometer', value: formatKm(car.mileage) },
+    { label: 'Odometer', value: formatMiles(car.mileage) },
     { label: 'Fuel', value: car.fuel_type },
     { label: 'Gearbox', value: car.transmission },
     { label: 'Body style', value: car.body_type },
