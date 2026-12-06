@@ -1,4 +1,5 @@
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts'
+import { axisTicks } from '@/lib/chart'
 import { formatPercent } from '@/lib/format'
 import type { Attribution } from '@/lib/types'
 
@@ -20,6 +21,7 @@ export function AttributionChart({ attributions }: AttributionChartProps) {
     impact: attribution.impact,
   }))
   const height = data.length * 44 + 32
+  const ticks = axisTicks(Math.max(0, ...data.map((entry) => entry.impact)))
 
   return (
     <div
@@ -38,7 +40,7 @@ export function AttributionChart({ attributions }: AttributionChartProps) {
         height={height}
         data={data}
         layout="vertical"
-        margin={{ top: 0, right: 24, bottom: 0, left: 8 }}
+        margin={{ top: 0, right: 32, bottom: 0, left: 8 }}
         barCategoryGap="25%"
       >
         <CartesianGrid
@@ -48,7 +50,9 @@ export function AttributionChart({ attributions }: AttributionChartProps) {
         />
         <XAxis
           type="number"
-          domain={[0, 'dataMax']}
+          domain={[0, ticks[ticks.length - 1]]}
+          ticks={ticks}
+          interval={0}
           tickFormatter={(value) => `${value}%`}
           tick={{ fontSize: 12, fill: '#94a3b8' }}
           axisLine={false}

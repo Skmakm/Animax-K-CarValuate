@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { axisTicks } from '@/lib/chart'
 import { screen } from '@testing-library/react'
 import { ResultView } from '@/features/valuation/ResultView'
 import { carFixture, valuationFixture } from './fixtures'
@@ -40,5 +41,14 @@ describe('result view', () => {
     expect(
       screen.queryByRole('button', { name: 'Save quote' }),
     ).not.toBeInTheDocument()
+  })
+})
+
+describe('attribution chart axis', () => {
+  it('rounds the axis up to tidy, evenly spaced ticks', () => {
+    expect(axisTicks(54.3)).toEqual([0, 20, 40, 60])
+    expect(axisTicks(49)).toEqual([0, 10, 20, 30, 40, 50])
+    expect(axisTicks(30)).toEqual([0, 10, 20, 30])
+    expect(axisTicks(0)).toEqual([0, 10])
   })
 })
