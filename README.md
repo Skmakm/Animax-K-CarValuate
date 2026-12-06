@@ -1,6 +1,14 @@
 # CarValuate
 
+[![CI](https://github.com/Skmakm/Animax-K-CarValuate/actions/workflows/ci.yml/badge.svg)](https://github.com/Skmakm/Animax-K-CarValuate/actions/workflows/ci.yml)
+[![Deploy](https://github.com/Skmakm/Animax-K-CarValuate/actions/workflows/deploy.yml/badge.svg)](https://github.com/Skmakm/Animax-K-CarValuate/actions/workflows/deploy.yml)
+
 ML-powered used-car price valuation platform. FastAPI + XGBoost backend, React + Vite + Tailwind frontend, deployed to Vercel (frontend) and any container host (backend).
+
+**Live demo: [animax-k-carvaluate.vercel.app](https://animax-k-carvaluate.vercel.app)**. Demo login: `demo@carvaluate.io` / `DemoPass123!` (or value a car without an account).
+API docs: [carvaluate-api.onrender.com/docs](https://carvaluate-api.onrender.com/docs)
+
+> The backend runs on Render's free tier and sleeps when idle, so the first request after a quiet spell can take 30–60 s. After that it responds in well under a second.
 
 ## Quickstart (no Docker)
 
