@@ -65,6 +65,18 @@ def refresh(
     return TokenPair(access_token=access, refresh_token=new_refresh, expires_in=expires_in)
 
 
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, summary="Log out")
+@limiter.limit("10/minute")
+def logout(
+    request: Request,
+    response: Response,
+    current: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """Revoke every active refresh token for the authenticated user."""
+    auth_service.revoke_all_for_user(db, current.id)
+
+
 @router.get("/me", response_model=UserPublic, summary="Current user")
 def me(current: User = Depends(get_current_user)) -> User:
     """Return the authenticated user's profile."""

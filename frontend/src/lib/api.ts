@@ -93,6 +93,29 @@ export function clearSession(): void {
   emitSessionEnd()
 }
 
+/**
+ * Ask the server to revoke the session's refresh tokens.
+ *
+ * Best effort by design: never rejects, so a signed-out client stays signed
+ * out even when the server is unreachable. Deliberately does not go through
+ * `request()`, which would try to refresh the session on a 401.
+ */
+export async function requestLogout(): Promise<void> {
+  const token = getAccessToken()
+  if (token === null) return
+  try {
+    await fetch(resolveUrl('/auth/logout'), {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    })
+  } catch {
+    /* offline or server unavailable; the local session is cleared regardless */
+  }
+}
+
 let refreshInFlight: Promise<boolean> | null = null
 
 export async function refreshSession(): Promise<boolean> {

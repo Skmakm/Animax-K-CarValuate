@@ -103,6 +103,11 @@ export const server = setupServer(
     return problem(401, 'Unauthorized', 'Not authenticated.')
   }),
 
+  http.post(`${API}/auth/logout`, ({ request }) => {
+    if (isAuthed(request)) return new HttpResponse(null, { status: 204 })
+    return problem(401, 'Unauthorized', 'Not authenticated.')
+  }),
+
   http.post(`${API}/valuations`, async ({ request }) => {
     const body = (await request.json()) as { car: CarInput; save?: boolean }
     const shouldSave = body.save === true && isAuthed(request)

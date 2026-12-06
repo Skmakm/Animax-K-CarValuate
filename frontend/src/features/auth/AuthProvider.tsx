@@ -7,6 +7,7 @@ import {
   getRefreshToken,
   onSessionEnd,
   refreshSession,
+  requestLogout,
   setAccessToken,
   setRefreshToken,
 } from '@/lib/api'
@@ -66,6 +67,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(() => {
+    // Revoke server-side first (best effort), then always clear locally.
+    void requestLogout()
     clearSession()
     setUser(null)
     queryClient.clear()
