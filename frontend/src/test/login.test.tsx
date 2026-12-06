@@ -9,7 +9,7 @@ async function signIn(
   user: ReturnType<typeof userEvent.setup>,
   password: string,
 ) {
-  await user.type(screen.getByLabelText('Email'), testUser.email)
+  await user.type(await screen.findByLabelText('Email'), testUser.email)
   await user.type(screen.getByLabelText('Password'), password)
   await user.click(screen.getByRole('button', { name: 'Sign in' }))
 }
@@ -53,7 +53,7 @@ describe('login page', () => {
     const user = userEvent.setup()
     renderWithProviders(<App />, ['/login'])
 
-    await user.type(screen.getByLabelText('Email'), 'not-an-email')
+    await user.type(await screen.findByLabelText('Email'), 'not-an-email')
     await user.type(screen.getByLabelText('Password'), 'password123')
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
 

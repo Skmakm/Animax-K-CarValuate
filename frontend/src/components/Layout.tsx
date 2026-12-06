@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Footer } from './Footer'
 import { Header } from './Header'
@@ -16,7 +17,18 @@ export function Layout() {
         id="main-content"
         className="mx-auto w-full max-w-6xl flex-1 px-4 py-8"
       >
-        <Outlet />
+        <Suspense
+          fallback={
+            <p
+              role="status"
+              className="py-16 text-center text-sm text-slate-500"
+            >
+              Loading…
+            </p>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </main>
       <Footer />
     </div>

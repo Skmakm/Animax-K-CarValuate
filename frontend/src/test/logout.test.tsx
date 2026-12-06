@@ -9,7 +9,7 @@ import { server } from './server'
 import { renderWithProviders } from './utils'
 
 async function signIn(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText('Email'), testUser.email)
+  await user.type(await screen.findByLabelText('Email'), testUser.email)
   await user.type(screen.getByLabelText('Password'), testPassword)
   await user.click(screen.getByRole('button', { name: 'Sign in' }))
   expect(await screen.findByTestId('header-user-name')).toHaveTextContent(
