@@ -114,4 +114,5 @@ make check   # ruff, mypy, pytest (cov >= 80%), eslint, tsc, vitest, builds
 - Dataset: synthetic-but-realistic used-car listings (see `ml/data/README.md` for provenance; verified metrics, reproduction steps, and limitations in `ml/README.md`).
 - Model: XGBoost inside a scikit-learn `Pipeline` (identical preprocessing at train & inference), quantile q10/q90 models for the confidence band, permutation importance for attributions.
 - Quality gate: training fails if holdout R² < 0.80 or MAPE > 12%.
+- **Real-data benchmark**: because the training data is synthetic, `ml/benchmark_real.py` cross-validates the same approach on ~1,000 real Indian listings. XGBoost on a log target reaches **18% MAPE (11% median error) vs 34% for linear regression**, with R² 0.64 vs 0.58. Full table and analysis in `ml/README.md`; run with `make ml-benchmark`.
 - Retrain: `make ml-train` (metrics land in `ml/metrics.json`, artifact in `ml/models/`).

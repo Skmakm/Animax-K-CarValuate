@@ -1,4 +1,4 @@
-.PHONY: help install install-backend install-frontend ml-train ml-test check \
+.PHONY: help install install-backend install-frontend ml-train ml-test ml-benchmark check \
         backend-lint backend-test frontend-lint frontend-test dev seed clean
 
 help:
@@ -18,7 +18,10 @@ ml-train: ## Train the valuation model (writes ml/models/latest.joblib)
 	cd ml && uv run --project ../backend train.py
 
 ml-test: ## ML unit tests
-	cd ml && uv run --project ../backend -m pytest test_ml.py test_artifact_contract.py -v
+	cd ml && uv run --project ../backend -m pytest test_ml.py test_artifact_contract.py test_benchmark_real.py -v
+
+ml-benchmark: ## Cross-validate the approach on real listings (writes ml/real_benchmark.json)
+	cd ml && uv run --project ../backend python benchmark_real.py
 
 frontend-lint: ## ESLint + Prettier + typecheck
 	cd frontend && npm run lint && npm run check:format && npm run typecheck

@@ -106,7 +106,7 @@ jobs:
         run: uv sync --dev
         working-directory: backend
       - name: Contract tests
-        run: uv run --project ../backend -m pytest test_ml.py test_artifact_contract.py -v
+        run: uv run --project ../backend -m pytest test_ml.py test_artifact_contract.py test_benchmark_real.py -v
       - name: Full training with quality gate
         run: uv run --project ../backend python train.py
       - name: Upload trained model artifact
