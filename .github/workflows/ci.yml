@@ -161,6 +161,13 @@ jobs:
             exit 1
           fi
 
+          # Fresh SQLite file: create the schema the same way production does
+          docker exec ci-backend alembic upgrade head \
+            || { echo "migrations failed"; docker logs ci-backend; exit 1; }
+
+          # Dump container logs if any request below fails
+          trap 'if [ $? -ne 0 ]; then echo "--- container logs ---"; docker logs ci-backend; fi' EXIT
+
           # End-to-end valuation: register throwaway user, value a car, expect a numeric price
           curl -fsS -X POST http://127.0.0.1:8000/api/v1/auth/register \
             -H 'Content-Type: application/json' \
